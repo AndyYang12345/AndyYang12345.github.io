@@ -1341,9 +1341,20 @@ svg {
               </div>
             </div>
 
-            <div class="fig-frame reveal d4">
-              <img src="figures/frontend_m42_bd.png" alt="Vivado M4.2 双时钟域 Block Design" />
-              <div class="fig-cap">图 1 · Vivado 2020.2 实际综合的 M4.2 双时钟域 Block Design（HP0 100 MHz ∥ HP1/HP2 133.33 MHz）</div>
+            <div class="media-switch-frame reveal d4" data-media-switch>
+              <div class="media-bar">
+                <div class="fig-cap">左：双网口 RK3576 · 右：Lemon ZYNQ-7020（千兆网单跳直连 + USB-C 单线供电/串口）</div>
+                <div class="media-tabs">
+                  <button class="media-tab active red" data-pane="photo">双板实拍</button>
+                  <button class="media-tab" data-pane="bd">Vivado 框图</button>
+                </div>
+              </div>
+              <div class="media-pane active" data-pane-body="photo">
+                <img src="figures/dual_board_setup.jpg" alt="RK3576 与 Lemon ZYNQ-7020 实板联调照片" style="object-fit:cover; width:100%; height:100%;" />
+              </div>
+              <div class="media-pane" data-pane-body="bd">
+                <img src="figures/frontend_m42_bd.png" alt="Vivado M4.2 双时钟域 Block Design" />
+              </div>
             </div>
           </div>
         </div>
