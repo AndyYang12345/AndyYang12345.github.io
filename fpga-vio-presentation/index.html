@@ -1131,32 +1131,32 @@ svg {
     <!-- ===========================================================
          SLIDE 02 · BACKGROUND & 100ms BUDGET
          =========================================================== -->
-    <section class="slide" data-note="痛点引入（1 分钟）：微型无人机受重量限制，用单目相机+IMU（10 Hz = 100 ms 预算）；RK3576（4×A72 + 4×A53）机载前端 45 ms + 后端 40~50 ms 贴红线运行，受 2026 嵌赛 FPGA 强化学习作品启发，探索 FPGA 卸载前端。">
+    <section class="slide" data-note="前言与痛点（1.2 分钟）：单目鱼眼相机（10 Hz）+ IMU（1000 Hz）做紧耦合单目 VIO；简述前后端原理（前端光流特征追踪，后端大观测矩阵最小二乘代价下降，推导见个人博客）；痛点是 100 ms 预算内前端 36~45 ms + 后端 40~50 ms 占满两颗大核，特征剧变易堵塞断流；受 B 站一等奖作品启发，目标是前后端分离，在 FPGA 上实现前端、解放 RK 算力。">
       <div class="canvas">
         <div class="top-bar reveal d1">
           <div class="tag"><span class="dot"></span><span class="sec-num">01</span>背景与算力痛点</div>
-          <div>10 Hz 相机帧率 · 100 ms 硬实时红线</div>
+          <div>10 Hz 相机 + 1000 Hz IMU · 100 ms 硬实时红线</div>
         </div>
 
         <div class="slide-head reveal d2">
-          <h2>微型无人机定位：为什么需要 FPGA 协处理器？</h2>
-          <p class="lead">单目相机 + 微型 IMU 是轻量化定位共识，但在端侧 ARM 上视觉前端与优化后端正激烈争抢大核算力</p>
+          <h2>微型无人机定位：为什么把视觉前端卸载到 FPGA？</h2>
+          <p class="lead">核心目标：将耗时紧张的前后端运算分离，在 FPGA 上实现前端，解放 RK3576 算力并提升实时性</p>
         </div>
 
         <div class="slide-body">
           <div class="s2-grid">
             <div class="s2-points reveal d3">
               <div class="point-card">
-                <h3>严格受限的传感器组合</h3>
-                <p>微型无人机无法搭载激光雷达或工业相机，采用 <b>10 Hz 全局快门鱼眼相机 + 1000~2000 Hz IMU</b> 构成 VINS-Mono 范式单目 VIO，每帧总时间预算仅 <b>100 ms</b>。</p>
+                <h3>紧耦合单目 VIO：前后端分工</h3>
+                <p>微型无人机采用 <b>10 Hz 鱼眼相机 + 1000 Hz IMU</b>：<b>前端</b>用光流等固定流水线捕捉并追踪特征点；<b>后端</b>将视觉与 IMU 数据构建大观测矩阵，做最小二乘代价下降求最优状态。</p>
               </div>
               <div class="point-card red">
-                <h3>RK3576 端侧算力逼近红线</h3>
-                <p>在 95 特征点配置下，RK3576（4×A72 + 4×A53）机载前端耗去 <b>45.0 ms</b>（离线单测 35.7 ms），叠加后端 40~50 ms 贴近 100 ms 极限，持续占满近两颗 A72 大核。</p>
+                <h3>RK3576 算力紧张，易堵塞后端断流</h3>
+                <p>10 Hz 帧周期仅 <b>100 ms</b>。95 特征点下，RK3576 <b>前端占 36~45 ms</b> + <b>后端占 40~50 ms</b>，持续占满近两颗 A72 大核；一旦特征点剧增或骤减，极易堵塞后端导致定位延迟甚至断流。</p>
               </div>
               <div class="point-card">
-                <h3>数电启发：把规则像素流水线交给 FPGA</h3>
-                <p>受 <a class="inline-link" href="https://www.bilibili.com/video/BV1JTkCz1ERw/" target="_blank" rel="noopener noreferrer">2026 嵌赛 AMD 一等奖轮腿机器人 FPGA 加速 ↗</a> 启发：视觉前端高度规整、计算密集，天然契合 FPGA 硬件并行流水线卸载。</p>
+                <h3>灵感与目标：前后端分离 + FPGA 卸载</h3>
+                <p>受 <a class="inline-link" href="https://www.bilibili.com/video/BV1JTkCz1ERw/" target="_blank" rel="noopener noreferrer">2026 嵌赛 AMD 一等奖轮腿机器人 FPGA 加速 ↗</a> 启发：将规整密集的视觉前端卸载至 FPGA，把 RK 大核算力彻底解放给后端与飞控。</p>
               </div>
             </div>
 
@@ -1196,7 +1196,7 @@ svg {
 
               <div class="demo-slot">
                 <div class="demo-slot-head">
-                  <span>实飞 A02 三平台同步定位预览</span>
+                  <span>实飞三维位姿定位预览（10 Hz 相机 + 1000 Hz IMU）</span>
                   <span class="d-badge">H.264 MP4</span>
                 </div>
                 <div class="video-wrap compact" data-video-box>
@@ -1223,16 +1223,16 @@ svg {
     <!-- ===========================================================
          SLIDE 03 · 5-STEP VIO FRONTEND PIPELINE
          =========================================================== -->
-    <section class="slide" data-note="算法速览（0.8 分钟）：30 秒带过前后端分工——后端非线性滑窗优化留在 ARM，前端 5 步像素流水线（归一化→5层金字塔/梯度→角点+NMS→双窗口5层LK→鱼眼反投影与RANSAC）是硬件攻坚对象，脱敏笔记链接在右下角。">
+    <section class="slide" data-note="算法分工（0.8 分钟）：视觉前端分为 5 步（亮度归一化、5 层高斯金字塔与梯度、角点提取与筛选、多尺度 LK 光流、鱼眼反投影与 RANSAC 剔外点），前四步规整并行适合 FPGA；顺带引出两块板子的芯片特性（RK3576 4×A72+4×A53 运行时绑核防小核升温降频；赛灵思 ZYNQ-7020 创新集成 PS+PL）。">
       <div class="canvas">
         <div class="top-bar reveal d1">
-          <div class="tag"><span class="dot"></span><span class="sec-num">02</span>算法速览</div>
-          <div>540×640 Gray8 鱼眼图像 · 95 特征点跟踪</div>
+          <div class="tag"><span class="dot"></span><span class="sec-num">02</span>算法分工 · 视觉前端五步流水线</div>
+          <div>540×640 Gray8 鱼眼图像 · 前四步规整像素运算搬上 FPGA</div>
         </div>
 
         <div class="slide-head reveal d2">
-          <h2>视觉前端的五步流水线与软硬边界</h2>
-          <p class="lead">将规则高并发的像素计算全部下沉至 PL，分支密集的几何剔除与非线性优化留在 ARM</p>
+          <h2>视觉前端五步流水线与前后端解耦边界</h2>
+          <p class="lead">前后端天然解耦，只需保证 FPGA 回传的特征点话题格式一致，即可无缝替换原生软件前端</p>
         </div>
 
         <div class="slide-body">
@@ -1275,11 +1275,11 @@ svg {
 
           <div class="split-note reveal d4">
             <div>
-              <h4>后端留在 ARM 大核（非线性滑窗优化）</h4>
-              <p>对 20 帧滑动窗口内的视觉重投影残差与 1000~2000 Hz IMU 预积分联合构建最小二乘问题，采用 Dog-Leg 迭代求解三维位姿与速度——稀疏矩阵分支多，独占 RK3576 四颗 A72 大核最为合适。</p>
+              <h4>后端留在 RK3576 大核（大型观测矩阵最小二乘优化）</h4>
+              <p>将滑动窗口内视觉观测与高频 IMU 数据汇总至大观测矩阵，通过代价函数下降求最优状态；借助端侧运行时框架实现<b>多进程调度与大核绑核</b>，避免重型任务误落小核导致升温降频。</p>
             </div>
             <div class="blog-box">
-              <h4>完整后端推导笔记（已脱敏）</h4>
+              <h4>完整算法推导个人笔记</h4>
               <div class="url"><a class="inline-link" href="https://andyyang12345.github.io/kb/" target="_blank" rel="noopener noreferrer">https://andyyang12345.github.io/kb/ ↗</a></div>
             </div>
           </div>
@@ -1293,57 +1293,57 @@ svg {
     </section>
 
     <!-- ===========================================================
-         SLIDE 04 · ZYNQ HETEROGENEOUS ARCHITECTURE & VIVADO BD
+         SLIDE 04 · ZYNQ HETEROGENEOUS ARCHITECTURE & DUAL-BOARD SETUP
          =========================================================== -->
-    <section class="slide" data-note="硬件平台（1.0 分钟）：结合右侧双板实拍图介绍硬件分工——左板双网口 RK3576 专跑 VIO 后端与控制，右板入门级 ZYNQ-7020 专跑视觉前端，两块板通过一根千兆网线直连，白线是 RK 直接给 ZYNQ 供电加串口调试；按需可一键切到 Vivado 系统框图。">
+    <section class="slide" data-note="双板平台与数据回环（1.0 分钟）：先讲两块芯片特点（RK3576 4×A72+4×A53 绑核；赛灵思 ZYNQ-7020 创新分 PS/PL，PS 跑 Linux/RTOS/裸机并向 PL 写比特流），再指右图讲解连线与数据流：RK 蓝线连 PC SSH、黑线千兆网连 ZYNQ、白线 USB 供电；ZYNQ PS(PYNQ Linux) 守护进程收图经 DMA 写 DDR → PL 读进片上 BRAM 计算写回 DDR → PS 打包同格式话题回传 RK 完成闭环。">
       <div class="canvas">
         <div class="top-bar reveal d1">
-          <div class="tag"><span class="dot"></span><span class="sec-num">03</span>硬件平台与双板分工</div>
-          <div>RK3576（后端主控）× Lemon ZYNQ-7020（前端协处理器）</div>
+          <div class="tag"><span class="dot"></span><span class="sec-num">03</span>双板硬件平台与数据回环</div>
+          <div>RK3576（4×A72 + 4×A53）× 赛灵思 ZYNQ-7020（PS + PL）</div>
         </div>
 
         <div class="slide-head reveal d2">
-          <h2>RK3576 ↔ ZYNQ-7020 双板异构卸载平台</h2>
-          <p class="lead">千兆网单跳直连传图与回传特征，把繁重的像素流水线从主控 ARM 上彻底剥离出来</p>
+          <h2>RK3576 ↔ ZYNQ-7020 双板直连与 PS/PL 协同闭环</h2>
+          <p class="lead">独立 RK 开发板模拟实机环境，ZYNQ 通过 PS(Linux)+PL(FPGA) 接管视觉前端并按原话题格式回传</p>
         </div>
 
         <div class="slide-body">
           <div class="s4-grid">
             <div class="arch-col reveal d3">
               <div class="arch-card">
-                <div class="a-head">主控板 · RK3576</div>
-                <h3>后端优化与通信隔离</h3>
+                <div class="a-head">主控板 · RK3576（4×A72 + 4×A53）</div>
+                <h3>实机模拟 · 绑核防降频 · 双网口</h3>
                 <ul>
-                  <li><b>4 颗 A72 大核</b>：专心跑 VIO 非线性后端</li>
-                  <li><b>4 颗 A53 小核</b>：负责网口发图与数据录制</li>
-                  <li>双网口设计：一口连电脑，一口千兆直连 FPGA</li>
+                  <li>端侧运行时支持<b>多进程调度与大核绑核</b>，防误落小核升温降频</li>
+                  <li>双网口：<b>蓝线连 PC (SSH)</b>，<b>黑线千兆直连 ZYNQ</b> 传图</li>
+                  <li><b>白线 USB</b> 直接向 FPGA 供电，构成紧凑桌面闭环</li>
                 </ul>
               </div>
 
               <div class="arch-card red">
-                <div class="a-head">协处理器 · ZYNQ PS（ARM）</div>
-                <h3>收发调度与轻量后处理</h3>
+                <div class="a-head">协处理器 · ZYNQ PS（ARM · PYNQ Linux）</div>
+                <h3>收发解析 · DMA 写 DDR · 比特流下发</h3>
                 <ul>
-                  <li>双核 650 MHz ARM，改用 Rust 替代 Python 提速</li>
-                  <li>接收千兆网图像帧并直接送入硬件加速核</li>
-                  <li>完成鱼眼反投影与外点剔除后回传特征点</li>
+                  <li>赛灵思异构设计：可运行裸机 / RTOS / Linux，向 PL 写比特流</li>
+                  <li>守护进程从唯一千兆网口收图，经 <b>DMA 写入 DDR</b> 供 PL 读取</li>
+                  <li>计算完成后按<b>与原前端一致的话题格式</b>打包回传 RK</li>
                 </ul>
               </div>
 
               <div class="arch-card">
-                <div class="a-head">协处理器 · ZYNQ PL（FPGA）</div>
-                <h3>核心像素流水线硬件加速</h3>
+                <div class="a-head">协处理器 · ZYNQ PL（FPGA 逻辑阵列）</div>
+                <h3>DDR ↔ BRAM 调度与算法硬件计算</h3>
                 <ul>
-                  <li>独立数据通道并行承载<b>金字塔提取</b>与<b>光流跟踪</b></li>
-                  <li>金字塔核 <b>100 MHz</b> ∥ 光流核倍频至 <b>133.3 MHz</b></li>
-                  <li>释放主控近两颗大核，满载后 RK 仅 <b>31.5 °C</b></li>
+                  <li>负责<b>算法硬件逻辑</b>与<b>片内外内存调度</b>（DDR ↔ 内部 BRAM）</li>
+                  <li>金字塔核 <b>100 MHz</b> ∥ 光流核独立时钟源 <b>133.3 MHz</b></li>
+                  <li>前后端天然解耦，只需接口格式一致即可无缝接入</li>
                 </ul>
               </div>
             </div>
 
             <div class="media-switch-frame reveal d4" data-media-switch>
               <div class="media-bar">
-                <div class="fig-cap">左：双网口 RK3576 · 右：Lemon ZYNQ-7020（千兆网单跳直连 + USB-C 单线供电/串口）</div>
+                <div class="fig-cap">左：RK3576（蓝线连 PC SSH · 黑线连 ZYNQ · 白线 USB 供电） · 右：ZYNQ-7020</div>
                 <div class="media-tabs">
                   <button class="media-tab active red" data-pane="photo">双板实拍</button>
                   <button class="media-tab" data-pane="bd">Vivado 框图</button>
@@ -1395,13 +1395,13 @@ svg {
               </div>
               <div class="wall-card">
                 <div class="w-tag">第二阶段 · 核心光流提速 2.8×</div>
-                <h4>片上缓存优化 + 倍频至 133 MHz</h4>
-                <p>减少重复计算并消除存储访问冲突，单核光流从 <b>32.7 ms → 11.8 ms</b>，纯硬件并发达 <b>81.7 FPS</b>。</p>
+                <h4>片上缓存优化 + 独立时钟源 133.3 MHz</h4>
+                <p>减少重复计算并优化片上缓存访问，单核光流从 <b>32.7 ms → 11.8 ms</b>，纯硬件并发达 <b>81.7 FPS</b>。</p>
               </div>
               <div class="wall-card hot">
                 <div class="w-tag">第三阶段 · 端到端反超纯 RK</div>
-                <h4>补齐亮度预处理与千兆网短板</h4>
-                <p>将最后 <b>9.0 ms</b> 亮度归一化迁入硬件（压至 <b>0.03 ms</b>）并精简外点剔除，整机含网口 <b>33–34 ms</b> 反超纯 ARM。</p>
+                <h4>亮度归一化迁入 PL + 精简外点剔除</h4>
+                <p>将 ARM 端 <b>9.0 ms</b> 亮度归一化迁入 PL（压至 <b>0.03 ms</b>）并精简外点剔除，整机含网口 <b>33–34 ms</b> 反超纯 RK。</p>
               </div>
             </div>
           </div>
@@ -1438,8 +1438,8 @@ svg {
                   <span>金字塔提取（100 MHz）与光流跟踪（133.3 MHz）并行工作，单核光流仅需 11.8 ms，满足高帧率视觉需求。</span>
                 </div>
                 <div class="combo-item">
-                  <strong>实板数值与软件基线高度一致</strong>
-                  <span>连续 50 轮实板对拍 <b>190 / 190</b> 个跟踪点逐字节零误差，后端轨迹精度与桌面端几乎无差别。</span>
+                  <strong>实板数值与软件基线完全一致</strong>
+                  <span>连续 50 轮实板校验 <b>190 / 190</b> 个跟踪点完全一致，后端轨迹精度与桌面端几乎无差别。</span>
                 </div>
                 <div class="combo-item">
                   <strong>一版硬件即插即用，支持跨镜头切换</strong>
@@ -1525,17 +1525,17 @@ svg {
     </section>
 
     <!-- ===========================================================
-         SLIDE 08 · DEMO 1: A02 REAL FLIGHT RECORDING
+         SLIDE 08 · DEMO 1: REAL FLIGHT RECORDING
          =========================================================== -->
-    <section class="slide" data-note="演示 ① · A02 实机录包（0.5 分钟）：先看我们自己飞机的室内实飞录制（84.2 m / 1,108 帧）——Foxglove 中三条轨迹几乎严丝合缝，4-DoF ATE 仅 1.90 cm（0.023%）；右下角耗时曲线清楚看到 ZYNQ（黄 25.0 ms）与含网口 RTT（绿 34.1 ms）均压在纯 RK（蓝 36.6 ms）下方，且规避了 RK 上 OpenCV USAC 在第 947 帧的偶发异常。">
+    <section class="slide" data-note="演示 ① · 飞机实飞录制数据（0.5 分钟）：先看来自我们自己飞机的室内实飞录制（84.2 m / 1,108 帧）——三平台轨迹几乎严丝合缝，FPGA 相对纯 RK 误差仅 1.90 cm（0.023%）、姿态差 0.1°；右下耗时曲线清楚看到 FPGA（25.0 ms，快 1.46×）与含网口总耗时（34.1 ms）全程压在纯 RK 下方，且规避了传统 OpenCV 在第 947 帧的偶发异常。">
       <div class="canvas">
         <div class="top-bar reveal d1">
-          <div class="tag"><span class="dot"></span><span class="sec-num">07</span>实测演示 ① · 自采实机录包 A02</div>
+          <div class="tag"><span class="dot"></span><span class="sec-num">07</span>实测演示 ① · 无人机室内实飞录制数据</div>
           <div>84.2 m 室内实飞 · 1,108 帧 @ 10 Hz · 三平台并行回放</div>
         </div>
 
         <div class="slide-head reveal d2">
-          <h2>① 自采实机录包 A02：轨迹重合度 1.90 cm，全程零异常</h2>
+          <h2>① 飞机实飞录制数据：轨迹误差 1.90 cm，全程零异常</h2>
           <p class="lead">左侧 3D 轨迹三平台几乎完全重合；右下耗时曲线直观呈现 FPGA 纯前端与端到端 RTT 对纯 RK 的压制</p>
         </div>
 
@@ -1543,7 +1543,7 @@ svg {
           <div class="traj-grid">
             <div class="media-switch-frame reveal d3" data-media-switch>
               <div class="media-bar">
-                <div class="fig-cap">演示 ① · A02 实飞三平台 Foxglove 同步回放（蓝=纯RK · 绿=含网口RTT · 黄=FPGA纯前端 · 橙=纯PC）</div>
+                <div class="fig-cap">演示 ① · 实飞录制三平台 Foxglove 同步回放（蓝=纯RK · 绿=含网口RTT · 黄=FPGA纯前端 · 橙=纯PC）</div>
                 <div class="media-tabs">
                   <button class="media-tab active red" data-pane="vid">Foxglove 3D 录屏</button>
                   <button class="media-tab" data-pane="fig">静态精度图</button>
@@ -1555,7 +1555,7 @@ svg {
                     <source src="foxglove-a02-demo.mp4" type="video/mp4" />
                   </video>
                   <div class="video-fallback">
-                    <strong>A02 实飞三平台 Foxglove 录屏</strong>
+                    <strong>实飞录制三平台 Foxglove 录屏</strong>
                     <span>文件：<code>foxglove-a02-demo.mp4</code></span>
                   </div>
                 </div>
@@ -1568,7 +1568,7 @@ svg {
             <div class="traj-stats reveal d4">
               <div class="stat-row hot">
                 <div class="s-val">1.90<small>cm</small></div>
-                <div class="s-lbl">FPGA vs 纯 RK 4-DoF ATE RMSE<br/>仅占 84.2 m 航程的 <b>0.023%</b>（与跨 ISA 浮点差 1.63 cm 持平）</div>
+                <div class="s-lbl">FPGA vs 纯 RK 4-DoF ATE RMSE<br/>仅占 84.2 m 航程的 <b>0.023%</b>（与跨平台浮点差持平）</div>
               </div>
               <div class="stat-row teal">
                 <div class="s-val">25.04<small>ms</small></div>
@@ -1580,7 +1580,7 @@ svg {
               </div>
               <div class="stat-row">
                 <div class="s-val">1108/1108</div>
-                <div class="s-lbl">FPGA 全量 0 丢包 0 重置<br/>规避了纯 RK OpenCV 4.9 USAC 第 947 帧异常</div>
+                <div class="s-lbl">FPGA 全量 0 丢包 0 重置<br/>规避了纯 RK 传统 OpenCV 第 947 帧偶发异常</div>
               </div>
             </div>
           </div>
@@ -1596,16 +1596,16 @@ svg {
     <!-- ===========================================================
          SLIDE 09 · DEMO 2: TUM-VI ROOM1 (VICON GT STABLE INDOOR)
          =========================================================== -->
-    <section class="slide" data-note="演示 ② · TUM-VI room1（0.5 分钟）：再看有外部 Vicon 动捕真值的国际公开室内基准（146.5 m / 20 Hz）——我们一比特硬件比特流都没改，纯前端 23.88 ms 全帧低于 50 ms 满足 20 Hz 实时（快纯 RK 1.76×），对动捕真值误差 5.68 cm，不仅优于原论文无回环 VINS-Mono（7.0 cm），甚至优于纯 RK ARM64（6.20 cm）！">
+    <section class="slide" data-note="演示 ② · 公开数据集 TUM-VI room1（0.6 分钟）：介绍以下三个为业界公共数据集；顺手指画面天花板发光的红外动捕灯（Vicon 红外动捕，算出物体空间绝对位置作为真值参考）；直接导入相机参数即可实测；三条轨迹紧贴灰色真值做 8 字机动，FPGA 纯前端 23.9 ms（快 1.76×，全帧 ≤ 45.1 ms 达标 20 Hz），精度 5.68 cm 甚至优于原文献 VINS-Mono（7.0 cm）与纯 RK（6.20 cm）。">
       <div class="canvas">
         <div class="top-bar reveal d1">
-          <div class="tag"><span class="dot"></span><span class="sec-num">08</span>实测演示 ② · 有真值比对的稳定室内定位（TUM-VI room1）</div>
-          <div>零比特流重编 · 2,821 帧 @ 20 Hz · 146.5 m Vicon 动捕真值</div>
+          <div class="tag"><span class="dot"></span><span class="sec-num">08</span>实测演示 ② · 业界公共基准（TUM-VI room1 · 红外动捕真值）</div>
+          <div>直接导入相机参数 · 2,821 帧 @ 20 Hz · 146.5 m Vicon 绝对位置真值</div>
         </div>
 
         <div class="slide-head reveal d2">
-          <h2>② TUM-VI room1：零重编 5.68 cm 动捕精度，反超纯 RK</h2>
-          <p class="lead">一比特 FPGA 比特流未改，在 20 Hz 室内 8 字机动中三平台轨迹紧贴 Vicon 真值，FPGA 实现 1.76× 实时加速</p>
+          <h2>② TUM-VI room1：紧贴红外动捕真值，5.68 cm 反超纯 RK</h2>
+          <p class="lead">画面天花板发光灯即红外动捕相机（空间绝对真值）；导入参数即插即用，精度优于原文献 VINS-Mono 与纯 RK</p>
         </div>
 
         <div class="slide-body">
